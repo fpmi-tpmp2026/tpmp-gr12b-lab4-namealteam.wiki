@@ -1,0 +1,108 @@
+<pre>
+h1. Насенник Иван
+
+h2. Задание 1 (Индивидуальный проект)
+
+h3. Упражнение 1.2. Разработка спецификации проекта на языке UML
+
+Вариант 17 (из лабораторной работы №3)
+
+h2. Постановка задачи
+
+Разработать информационную систему для учета зданий с хранением данных в базе данных SQLite.
+
+h3. Сущность «Здание» (Building)
+
+|. Атрибут |. Тип |_. Описание |
+| id | INTEGER | Первичный ключ |
+| address | VARCHAR | Адрес здания |
+| building_type | VARCHAR | Тип здания |
+| floor_count | INTEGER | Количество этажей |
+| apartment_count | INTEGER | Количество квартир |
+| service_life | INTEGER | Срок эксплуатации |
+| district_id | INTEGER | Внешний ключ (Район) |
+
+h3. Сущность «Район» (District)
+
+|. Атрибут |. Тип |_. Описание |
+| id | INTEGER | Первичный ключ |
+| dist_name | VARCHAR | Название района |
+
+h2. Диаграмма вариантов использования (Use Case Diagram)
+
+bc..
+graph LR
+User((Пользователь))
+User --> Auth[Аутентификация]
+User --> ViewAll[Просмотр всех зданий]
+User --> ViewDist[Фильтр по району]
+User --> CRUD[Управление записями]
+
+subgraph Система
+    Auth
+    ViewAll
+    ViewDist
+    CRUD
+end
+p. Сценарий «Просмотр по району»: Пользователь выбирает район -> Система делает запрос к БД -> Вывод списка зданий.
+
+h2. Диаграмма деятельности (Activity Diagram)
+
+bc..
+flowchart TD
+Start([Начало]) --> Input[Выбор района]
+Input --> DB{Поиск в БД}
+DB -->|Найдено| Show[Отобразить таблицу]
+DB -->|Пусто| Error[Сообщение 'Нет данных']
+Show --> End([Конец])
+Error --> End
+
+h2. Диаграмма классов (Class Diagram)
+
+bc..
+classDiagram
+class Building {
++int id
++string address
++int floor_count
++save()
+}
+class District {
++int id
++string dist_name
++getBuildings()
+}
+class Database {
++open()
++executeSQL()
+}
+Building "*" -- "1" District
+Building ..> Database
+
+h2. Диаграмма последовательности (Sequence Diagram)
+
+bc..
+sequenceDiagram
+User->>UI: Ввод данных нового здания
+UI->>Controller: addBuilding(data)
+Controller->>DB: INSERT INTO buildings...
+DB-->>Controller: SQLITE_OK
+Controller-->>UI: Успех
+UI-->>User: Сообщение "Добавлено"
+
+h2. Глоссарий
+
+| Термин | Описание |
+| Здание | Объект учета (адрес, этажность, тип). |
+| Район | Группа зданий, объединенных территориально. |
+| SQLite | СУБД для локального хранения данных проекта. |
+
+h2. Требования
+
+FR-01: Аутентификация администратора.
+FR-02: CRUD операции для таблицы зданий.
+FR-03: Выборка зданий, где срок эксплуатации > 50 лет.
+NFR-01: Работа на ОС macOS.
+NFR-02: Архитектура КИС (Клиент-Интерфейс-Сервер).
+"Репозиторий кода":https://github.com/fpmi-tpmp2026/tpmp-gr12b-lab3-IvanNas-cmd
+</pre>
