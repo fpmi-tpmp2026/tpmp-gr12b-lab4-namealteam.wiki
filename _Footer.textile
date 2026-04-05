@@ -1,0 +1,302 @@
+Текстовый сценарий: «Просмотр зданий по району»
+
+Элемент	Описание
+Актор	Пользователь системы
+Предусловие	Пользователь аутентифицирован в системе
+Постусловие	Отображен список зданий выбранного района
+Основной поток:
+
+Пользователь выбирает пункт меню «Просмотр зданий по району»
+
+Система отображает список доступных районов
+
+Пользователь выбирает район из списка
+
+Система выполняет SQL-запрос на выборку зданий с фильтром по district_id
+
+Система отображает таблицу со зданиями (адрес, тип, этажи, срок эксплуатации)
+
+Диаграммы деятельности (Activity Diagram)
+Диаграмма 1: Аутентификация пользователя
+
+Code snippet
+flowchart TD
+    Start([Начало]) --> Input[Ввод логина и пароля]
+    Input --> Check{Проверка в БД}
+    Check -->|Данные верны| Success[Успешный вход]
+    Check -->|Данные неверны| Error[Сообщение об ошибке]
+    Error --> Retry{Попытка снова?}
+    Retry -->|Да| Input
+    Retry -->|Нет| End([Конец])
+    Success --> Menu[Главное меню]
+    Menu --> End
+Диаграмма 2: CRUD операции над зданием
+
+Code snippet
+flowchart TD
+    Start([Начало]) --> Menu[Выбор действия]
+    
+    Menu -->|1| Create[Ввод данных о здании]
+    Create --> ValidateCreate{Проверка данных}
+    ValidateCreate -->|Ошибка| Create
+    ValidateCreate -->|OK| Insert[INSERT в БД]
+    Insert --> Menu
+    
+    Menu -->|2| Read[Выбор здания по ID]
+    Read --> Select[SELECT из БД]
+    Select --> Display[Отображение данных]
+    Display --> Menu
+    
+    Menu -->|3| Update[Ввод ID здания]
+    Update --> Find{Здание найдено?}
+    Find -->|Нет| Error[Сообщение об ошибке]
+    Error --> Menu
+    Find -->|Да| Edit[Ввод новых данных]
+    Edit --> ValidateUpdate{Проверка данных}
+    ValidateUpdate -->|OK| DoUpdate[UPDATE в БД]
+    DoUpdate --> Menu
+    
+    Menu -->|4| Delete[Ввод ID здания]
+    Delete --> FindDel{Здание найдено?}
+    FindDel -->|Нет| ErrorDel[Сообщение об ошибке]
+    ErrorDel --> Menu
+    FindDel -->|Да| Confirm{Подтверждение}
+    Confirm -->|Нет| Menu
+    Confirm -->|Да| DoDelete[DELETE из БД]
+    DoDelete --> Menu
+    
+    Menu -->|0| End([Конец])
+Диаграммы классов (Class Diagram)
+Code snippet
+classDiagram
+    class Database {
+        -db_connection: sqlite3*
+        +open(filename: char*): int
+        +close(): int
+        +execute(sql: char*): int
+        +query(sql: char*): sqlite3_stmt*
+    }
+    
+    class District {
+        -id: int
+        -dist_name: char[100]
+        -dist_description: char[256]
+        +getId(): int
+        +getName(): char*
+        +getDescription(): char*
+    }
+    
+    class Building {
+        -id: int
+        -address: char[255]
+        -building_type: char[50]
+        -floor_count: int
+        -apartment_count: int
+        -service_life: int
+        -years_to_capital_repair: int
+        -district_id: int
+        +getId(): int
+        +getAddress(): char*
+        +getType(): char*
+        +getFloors(): int
+        +getApartments(): int
+        +getServiceLife(): int
+        +getYearsToRepair(): int
+        +getDistrictId(): int
+    }
+    
+    class BuildingController {
+        +getAllBuildings(db: Database*): int
+        +getBuildingsByDistrict(db: Database*, districtId: int): int
+        +getBuildingsByServiceLife(db: Database*, minYears: int): int
+        +addBuilding(db: Database*, building: Building*): int
+        +updateBuilding(db: Database*, building: Building*): int
+        +deleteBuilding(db: Database*, id: int): int
+        +getStatistics(db: Database*): int
+    }
+    
+    class AuthController {
+        +login(db: Database*, username: char*, password: char*): int
+        +logout(): int
+        +isAuthenticated(): int
+    }
+    
+    class Menu {
+        +displayMainMenu(): int
+        +displayBuildingsMenu(): int
+        +displayStatisticsMenu(): int
+        +handleInput(): int
+    }
+    
+    BuildingController --> Database
+    BuildingController --> Building
+    AuthController --> Database
+    Menu --> BuildingController
+    Menu --> AuthController
+    District "1" -- "0..*" Building : contains
+Диаграммы последовательности (Sequence Diagram)
+Диаграмма 1: Аутентификация
+
+Code snippet
+sequenceDiagram
+    participant User as Пользователь
+    participant Menu as Меню
+    participant Auth as AuthController
+    participant DB as Database
+    participant SQLite as SQLite3
+    
+    User->>Menu: Ввод логина/пароля
+    Menu->>Auth: login(username, password)
+    Auth->>DB: prepareStatement(sql)
+    DB->>SQLite: sqlite3_prepare_v2()
+    SQLite-->>DB: stmt
+    DB-->>Auth: stmt
+    Auth->>DB: bindText(1, username)
+    Auth->>DB: bindText(2, password)
+    Auth->>DB: step()
+    DB->>SQLite: sqlite3_step()
+    
+    alt Данные верны
+        SQLite-->>DB: SQLITE_ROW
+        DB-->>Auth: user_found = 1
+        Auth-->>Menu: SUCCESS
+        Menu-->>User: Вход выполнен
+    else Данные неверны
+        SQLite-->>DB: SQLITE_DONE
+        DB-->>Auth: user_found = 0
+        Auth-->>Menu: ERROR
+        Menu-->>User: Неверный логин или пароль
+    end
+Диаграмма 2: Добавление нового здания
+
+Code snippet
+sequenceDiagram
+    participant User as Пользователь
+    participant Menu as Меню
+    participant Controller as BuildingController
+    participant DB as Database
+    participant SQLite as SQLite3
+    
+    User->>Menu: Выбор "Добавить здание"
+    Menu->>User: Запрос данных
+    User->>Menu: Ввод адреса, типа, этажей, квартир, срока
+    Menu->>Controller: addBuilding(building_data)
+    
+    Controller->>DB: prepareStatement("INSERT INTO building...")
+    DB->>SQLite: sqlite3_prepare_v2()
+    SQLite-->>DB: stmt
+    
+    Controller->>DB: bindText(1, address)
+    Controller->>DB: bindText(2, building_type)
+    Controller->>DB: bindInt(3, floor_count)
+    Controller->>DB: bindInt(4, apartment_count)
+    Controller->>DB: bindInt(5, service_life)
+    Controller->>DB: bindInt(6, years_to_repair)
+    Controller->>DB: bindInt(7, district_id)
+    
+    Controller->>DB: step()
+    DB->>SQLite: sqlite3_step()
+    
+    alt Успешно
+        SQLite-->>DB: SQLITE_DONE
+        DB-->>Controller: success
+        Controller-->>Menu: SUCCESS
+        Menu-->>User: Здание добавлено
+    else Ошибка
+        SQLite-->>DB: SQLITE_CONSTRAINT
+        DB-->>Controller: error
+        Controller-->>Menu: ERROR
+        Menu-->>User: Ошибка при добавлении
+    end
+Диаграмма компонентов (Component Diagram)
+Code snippet
+flowchart TB
+    subgraph Project ["Проект (project5/)"]
+        subgraph SRC ["src/"]
+            main_c["main.c"]
+            db_c["database.c"]
+            building_c["building.c"]
+            district_c["district.c"]
+            auth_c["auth.c"]
+            menu_c["menu.c"]
+        end
+        
+        subgraph INC ["includes/"]
+            db_h["database.h"]
+            building_h["building.h"]
+            district_h["district.h"]
+            auth_h["auth.h"]
+            menu_h["menu.h"]
+        end
+        
+        subgraph BLD ["build/"]
+            obj["object_files/*.o"]
+            executable["building_system"]
+        end
+        
+        subgraph BIN ["bin/"]
+            binary["building_system.bin"]
+        end
+        
+        subgraph DOC ["docs/"]
+            wiki["wiki/"]
+            diagrams["diagrams/"]
+        end
+        
+        makefile["Makefile"]
+    end
+    
+    subgraph External ["Внешние зависимости"]
+        sqlite_lib["libsqlite3.dylib/.so"]
+        sqlite_h["sqlite3.h"]
+    end
+    
+    main_c --> db_h
+    main_c --> building_h
+    main_c --> menu_h
+    
+    db_c --> db_h
+    db_c --> sqlite_h
+    db_c --> sqlite_lib
+    
+    building_c --> building_h
+    building_c --> db_h
+    
+    district_c --> district_h
+    district_c --> db_h
+    
+    auth_c --> auth_h
+    auth_c --> db_h
+    
+    menu_c --> menu_h
+    menu_c --> building_h
+    menu_c --> auth_h
+    
+    makefile --> BLD
+    BLD --> executable
+    executable --> binary
+Глоссарий
+Термин	Описание
+Здание	Объект недвижимости, характеризуемый адресом, типом, этажностью и другими параметрами
+Район	Административно-территориальная единица города, к которой относится здание
+Срок эксплуатации	Период времени (в годах), в течение которого здание пригодно для использования
+Капитальный ремонт	Комплекс работ по восстановлению ресурса здания
+CRUD	Аббревиатура для базовых операций: Create (создание), Read (чтение), Update (обновление), Delete (удаление)
+Аутентификация	Процесс проверки подлинности пользователя (обычно по логину и паролю)
+Функциональные требования
+ID	Требование	Приоритет
+FR-01	Система должна обеспечивать аутентификацию пользователя	Высокий
+FR-02	Система должна выводить список всех зданий	Высокий
+FR-03	Система должна выводить здания с фильтрацией по району	Высокий
+FR-04	Система должна искать здания со сроком эксплуатации > 50 лет	Средний
+FR-05	Система должна позволять добавлять новое здание	Высокий
+FR-06	Система должна позволять редактировать данные здания	Средний
+FR-07	Система должна позволять удалять здание	Средний
+FR-08	Система должна показывать статистику (количество квартир, средний срок)	Низкий
+Нефункциональные требования
+ID	Требование	Описание
+NFR-01	Производительность	Время выполнения SELECT-запроса не более 1 секунды при 10 000 записей
+NFR-02	Надежность	Система должна корректно обрабатывать ошибки БД (SQLITE_CONSTRAINT и др.)
+NFR-03	Платформа	Кроссплатформенность: macOS (Intel/Apple Silicon), Linux (Ubuntu), Windows (WSL)
+NFR-04	Сопровождаемость	Код должен соответствовать модели КИС (src/, includes/, build/, bin/)
+NFR-05	Безопасность	Пароли должны храниться в зашифрованном виде
