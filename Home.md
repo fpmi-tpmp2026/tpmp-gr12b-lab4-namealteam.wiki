@@ -21,8 +21,12 @@
 | [Задание 2 — Управление проектом (Kanban)](./Задание‐2‐Kanban) | Канбан-доска, задачи и метки проекта |
 | [Задание 3 — UML командного проекта](./Задание‐3‐UML) | UML-диаграммы для проекта "Туристическое бюро" |
 | [Задание 4 — Схема базы данных](./Задание‐4‐База‐данных) | Проектирование БД в Vertabelo, SQL-скрипт и заполнение |
+| [Задание 5 — SELECT-запросы и отчёты](./Задание‐5‐SELECT‐запросы) | Отчёты, JOIN, агрегаты и выборки по рейсам |
+| [Задание 6 — CI/CD, Codecov и GitHub Pages](./Задание‐6‐CI‐CD) | Автоматическая сборка, coverage и публикация страницы проекта |
 
 ## Репозитории
 
 - [Документация проекта](https://github.com/fpmi-tpmp2026/tpmp-gr12b-lab4-namealteam)
 - [Код проекта](https://github.com/namealx/lab4-tourism)
+- [GitHub Pages](https://namealx.github.io/lab4-tourism/)
+- [Codecov](https://codecov.io/gh/namealx/lab4-tourism)
